@@ -1,8 +1,0 @@
-com/orderflow/inventory/domain/StockReservationRepository.class
-com/orderflow/inventory/service/InventoryService.class
-com/orderflow/inventory/domain/StockItemRepository.class
-com/orderflow/inventory/InventoryServiceApplication.class
-com/orderflow/inventory/domain/StockItem.class
-com/orderflow/inventory/domain/StockReservation.class
-com/orderflow/inventory/StockSeeder.class
-com/orderflow/inventory/messaging/OrderEventsListener.class

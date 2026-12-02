@@ -1,40 +1,38 @@
 package com.orderflow.order.messaging;
 
 import com.orderflow.events.OrderCreatedEvent;
+import com.orderflow.events.PaymentRequestedEvent;
+import com.orderflow.events.StockReleaseRequestedEvent;
 import com.orderflow.order.domain.Order;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.kafka.core.KafkaTemplate;
+import com.orderflow.outbox.TransactionalOutbox;
 import org.springframework.stereotype.Component;
+
 import java.util.UUID;
+
+import static com.orderflow.events.SagaTopic.*;
 
 @Component
 public class OrderEventPublisher {
+    private final TransactionalOutbox outbox;
 
-    public static final String ORDERS_TOPIC = "orders";
-    private static final Logger log = LoggerFactory.getLogger(OrderEventPublisher.class);
-
-    private final KafkaTemplate<String, Object> kafkaTemplate;
-
-    public OrderEventPublisher(KafkaTemplate<String, Object> kafkaTemplate) {
-        this.kafkaTemplate = kafkaTemplate;
+    public OrderEventPublisher(TransactionalOutbox outbox) {
+        this.outbox = outbox;
     }
 
     public void publishOrderCreated(Order order) {
-        OrderCreatedEvent event = new OrderCreatedEvent(
-                UUID.randomUUID(), order.getId(), order.getCustomerId(), order.getProductId(),
-                order.getQuantity(), order.getAmount(), order.getCreatedAt());
+        var event = new OrderCreatedEvent(UUID.randomUUID(), order.getId(), order.getCustomerId(),
+                order.getProductId(), order.getQuantity(), order.getAmount(), order.getCreatedAt());
+        outbox.enqueue(ORDER_CREATED, event.eventId(), event.orderId(), event);
+    }
 
-        String key = order.getId().toString();
+    public void requestPayment(Order order) {
+        var event = new PaymentRequestedEvent(UUID.randomUUID(), order.getId(), order.getCustomerId(),
+                order.getAmount());
+        outbox.enqueue(PAYMENT_REQUESTED, event.eventId(), event.orderId(), event);
+    }
 
-        kafkaTemplate.send(ORDERS_TOPIC, key, event)
-                .whenComplete((result, ex) -> {
-                    if (ex != null) {
-                        log.error("Failed to publish OrderCreatedEvent orderId={}", key, ex);
-                    } else {
-                        log.info("Published OrderCreatedEvent orderId={} partition={} offset={}",
-                                key, result.getRecordMetadata().partition(), result.getRecordMetadata().offset());
-                    }
-                });
+    public void requestStockRelease(Order order) {
+        var event = new StockReleaseRequestedEvent(UUID.randomUUID(), order.getId());
+        outbox.enqueue(STOCK_RELEASE_REQUESTED, event.eventId(), event.orderId(), event);
     }
 }

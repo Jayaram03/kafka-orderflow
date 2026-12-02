@@ -1,26 +1,20 @@
 package com.orderflow.payment.messaging;
 
 import com.orderflow.events.PaymentResultEvent;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.kafka.core.KafkaTemplate;
+import com.orderflow.events.SagaTopic;
+import com.orderflow.outbox.TransactionalOutbox;
 import org.springframework.stereotype.Component;
 
 @Component
 public class PaymentEventPublisher {
 
-    public static final String PAYMENTS_TOPIC = "payments";
-    private static final Logger log = LoggerFactory.getLogger(PaymentEventPublisher.class);
-    private final KafkaTemplate<String, Object> kafkaTemplate;
+    private final TransactionalOutbox outbox;
 
-    public PaymentEventPublisher(KafkaTemplate<String, Object> kafkaTemplate) {
-        this.kafkaTemplate = kafkaTemplate;
+    public PaymentEventPublisher(TransactionalOutbox outbox) {
+        this.outbox = outbox;
     }
 
     public void publish(PaymentResultEvent event) {
-        kafkaTemplate.send(PAYMENTS_TOPIC, event.orderId().toString(), event)
-                .whenComplete((r, ex) -> {
-                    if (ex != null) log.error("Failed to publish payment result orderId={}", event.orderId(), ex);
-                });
+        outbox.enqueue(SagaTopic.PAYMENT_RESULT, event.eventId(), event.orderId(), event);
     }
 }

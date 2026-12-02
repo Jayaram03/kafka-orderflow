@@ -9,6 +9,11 @@ spring:
     url: jdbc:postgresql://localhost:5433/orderflow
     username: orderflow
     password: orderflow123
+  sql:
+    init:
+      mode: always
+      schema-locations: classpath:order-saga-schema.sql
+      separator: "^^^"
 
   jpa:
     hibernate:
@@ -21,6 +26,11 @@ spring:
       key-serializer: org.apache.kafka.common.serialization.StringSerializer
       value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
       acks: all
+      properties:
+        enable.idempotence: true
+        max.block.ms: 5000
+        request.timeout.ms: 5000
+        delivery.timeout.ms: 10000
     consumer:
       group-id: order-service
       auto-offset-reset: earliest
@@ -32,9 +42,5 @@ spring:
         spring.json.trusted.packages: com.orderflow.events
     listener:
       ack-mode: record
-  properties:
-    enable.idempotence: true
-    delivery.timeout.ms: 30000
-    linger.ms: 5
 
 
